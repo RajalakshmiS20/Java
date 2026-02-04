@@ -1,0 +1,1433 @@
+package Project;
+
+import java.awt.Color;
+import java.awt.Container;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.event.*;
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.text.SimpleDateFormat;
+import java.util.Vector;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+
+public class HospitalManagementSystem extends JFrame implements ActionListener 
+{    
+ private static final Vector<?> Columns = null;
+	JTable Table,table5;
+	JFrame f,f1,f2,f3,f4,f6;
+    JLabel l,l1,l2;
+    JTextField t;
+    JPasswordField t1;
+    JButton b;
+	 DefaultTableModel model;
+	private Connection notnull;
+	private Connection con;
+    
+	 public class DBConnection {
+		    public static Connection getConnection() 
+		    {
+		        Connection con = null;
+		        try
+		        {
+		            Class.forName("com.mysql.cj.jdbc.Driver");
+		            String url = "jdbc:mysql://localhost:3306/hospital_db?useSSL=false&serverTimezone=UTC";
+		            String user = "root";           
+		            String password = "1234";  
+
+		            con = DriverManager.getConnection(url, user, password);
+		            System.out.println(" Connected to Database!");
+		        } 
+		        catch (Exception e)
+		        {
+		            e.printStackTrace();
+		        }
+		        return con;
+		    }
+		}
+	 
+    public static void main(String[] args)
+    {
+        HospitalManagementSystem hms = new HospitalManagementSystem();
+        hms.fun();
+    }
+
+    // ------------------ LOGIN SCREEN ------------------
+    void fun() 
+    {
+        f=new JFrame("Hospital Management Login System");
+        f.setLayout(null);
+        f.setExtendedState(JFrame.MAXIMIZED_BOTH);
+
+        l=new JLabel("Register Page");
+        l.setBounds(15, 2, 520, 89);
+        l.setFont(new Font("Times new roman", Font.BOLD,55));
+        l.setForeground(Color.BLUE);
+        f.add(l);
+
+        l1=new JLabel("USER NAME");
+        l1.setBounds(15, 85, 520, 89);
+        l1.setFont(new Font("Times new roman",Font.BOLD,35));
+        l1.setForeground(Color.GREEN);
+        f.add(l1);
+
+        t=new JTextField();
+        t.setBounds(320, 90, 250, 50);
+        t.setFont(new Font("Times new roman",Font.BOLD,35));
+        f.add(t);
+
+        l2=new JLabel("PASSWORD");
+        l2.setBounds(15, 160, 520, 89);
+        l2.setFont(new Font ("Times new roman",Font.BOLD,35));
+        l2.setForeground(Color.YELLOW);
+        f.add(l2);
+
+        t1=new JPasswordField();
+        t1.setBounds(320, 180, 250, 50);
+        t1.setFont(new Font("Times new roman",Font.BOLD,35));
+        f.add(t1);
+
+        b=new JButton("Submit");
+        b.setBounds(180, 245, 200, 40);
+        b.setFont(new Font("Times new roman",Font.ITALIC,25));
+        b.setForeground(Color.red);
+        b.setBackground(Color.green);
+        b.addActionListener(this);
+        f.add(b);
+
+        f.setVisible(true);
+    }
+
+    // ------------------ LOGIN ACTION ------------------
+    
+    public void actionPerformed(ActionEvent e)
+    {
+        String username = t.getText();
+        String password = new String(t1.getPassword());
+
+        if(e.getSource()==b)
+        {
+            if(username.equals("Raji") && password.equals("1234"))
+            {
+                JOptionPane.showMessageDialog(f, "Login Success");
+                f.dispose();  
+                showPatientDetailsScreen(); 
+            } 
+            else 
+            {
+                JOptionPane.showMessageDialog(f, "Login Failed");
+            }
+        }
+    }
+    
+    
+    // ------------------ PATIENT SCREEN ------------------
+   
+        public void showPatientDetailsScreen() 
+    {
+        JFrame f1 = new JFrame("Patient Details");
+        f1.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        f1.setSize(1000, 600);
+        f1.setLayout(null);
+
+        String []columns= {"ID","Name","Age","FathersName","Gender","Mobile","Disease"};
+        String [][]Data= { 
+            {"1","Raji","25","Sengalavarayan","Female","9245342700","BackPain"},
+            {"2","Rani","45","Sarangabani","Female","9245135423","Fever"},
+            {"3","Kumar","35","Sundar","Male","9876543211","Cold"},
+            {"4","Karthik","28","Mani","Male","987654324","Fracture"},
+            {"5","Priya","30","Raj","Female","9876543210","Diabetes"},
+        };
+
+        model = new DefaultTableModel(Data, columns);
+        Table = new JTable(model);
+        Table.setFont(new Font("Times New Roman", Font.PLAIN, 16));
+        Table.setRowHeight(24);
+
+        JScrollPane scroll = new JScrollPane(Table);
+        scroll.setBounds(50, 50, 880, 300);
+        f1.add(scroll);
+
+       
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
+        buttonPanel.setBounds(50, 370, 880, 60);
+
+       
+        JButton addBtn = new JButton("Add");
+        addBtn.addActionListener(e -> 
+        {	
+        addPatient();    
+        });
+        buttonPanel.add(addBtn);
+        
+    
+        JButton updateBtn = new JButton("Update");
+        updateBtn.addActionListener(e -> updatePatient());
+        buttonPanel.add(updateBtn);
+        
+        
+        JButton deleteBtn = new JButton("Delete");
+        deleteBtn.addActionListener(e ->
+        { 
+        deletePatient(); 
+        });
+        buttonPanel.add(deleteBtn);
+
+        JButton nextPageBtn=new JButton("Doctor Details");
+        nextPageBtn.setBounds(600,400,200,40);
+        nextPageBtn.setFont(new Font("Times New Roman",Font.BOLD,20));
+        nextPageBtn.setBackground(Color.CYAN);
+        nextPageBtn.addActionListener(e->
+        {
+            f1.dispose();
+            showDoctorDetailsScreen();
+        });
+        buttonPanel.add(nextPageBtn);
+        f1.add(buttonPanel);
+        f1.setVisible(true);
+     
+        f1.add(buttonPanel);
+        f1.setLocationRelativeTo(null);
+        f1.setVisible(true);
+    }
+        
+        // ------------------ LOAD PATIENTS ------------------
+        private void loadPatientData() 
+        {
+            try 
+            {
+                Connection con = DBConnection.getConnection();
+                if (con == null) return;
+
+                String sql = "SELECT id, name, age, fathers_name, gender, mobile, disease FROM patients";
+                PreparedStatement pst = con.prepareStatement(sql);
+                ResultSet rs = pst.executeQuery();
+
+                model.setRowCount(0); 
+
+                while (rs.next()) 
+                {
+                 Object[] row =
+               {
+                            rs.getInt("id"),
+                            rs.getString("name"),
+                            rs.getInt("age"),
+                            rs.getString("fathers_name"),
+                            rs.getString("gender"),
+                            rs.getString("mobile"),
+                            rs.getString("disease")
+                    };
+                    model.addRow(row);
+                }
+                con.close();
+            } 
+            catch (Exception ex) 
+            {
+                JOptionPane.showMessageDialog(null, "? Error loading patients: " + ex.getMessage());
+            }
+        }
+        
+        private void addPatient() 
+        {
+            JTextField idField = new JTextField();
+            JTextField nameField = new JTextField();
+            JTextField ageField = new JTextField();
+            JTextField fatherField = new JTextField();
+            JTextField genderField = new JTextField();
+            JTextField mobileField = new JTextField();
+            JTextField diseaseField = new JTextField();
+
+            Object[] fields = 
+            	{
+                "ID:", idField,
+                "Name:", nameField,
+                "Age:", ageField,
+                "Father's Name:", fatherField,
+                "Gender:", genderField,
+                "Mobile:", mobileField,
+                "Disease:", diseaseField
+            };
+
+            int option = JOptionPane.showConfirmDialog(null, fields, "Add Patient", JOptionPane.OK_CANCEL_OPTION);
+            if (option == JOptionPane.OK_OPTION) 
+            {
+            	 try 
+            	 {
+                     Connection con = DBConnection.getConnection();
+                     String sql = "INSERT INTO patients (id, name, age, fathers_name, gender, mobile, disease) VALUES (?, ?, ?, ?, ?, ?, ?)";
+                     PreparedStatement pst = con.prepareStatement(sql);
+                     pst.setInt(1, Integer.parseInt(idField.getText()));
+                     pst.setString(2, nameField.getText());
+                     pst.setInt(3, Integer.parseInt(ageField.getText()));
+                     pst.setString(4, fatherField.getText());
+                     pst.setString(5, genderField.getText());
+                     pst.setString(6, mobileField.getText());
+                     pst.setString(7, diseaseField.getText());
+                     pst.executeUpdate();
+                     con.close();
+                 
+                     model.addRow(new Object[] 
+                    {
+                         idField.getText(),
+                         nameField.getText(),
+                         ageField.getText(),
+                         fatherField.getText(),
+                         genderField.getText(),
+                         mobileField.getText(),
+                         diseaseField.getText()
+                     });
+                     JOptionPane.showMessageDialog(null, " Patient added to table and DB!");
+                 } 
+            	 catch (Exception ex) 
+            	 {
+                     JOptionPane.showMessageDialog(null, " Error adding patient: " + ex.getMessage());
+                 }
+             }
+         }
+        
+
+        private void updatePatient() 
+        {
+            int selectedRow = Table.getSelectedRow();
+            if (selectedRow == -1)
+            {
+                JOptionPane.showMessageDialog(null, "? Please select a patient to update");
+                return;
+            }
+
+            String id = Table.getValueAt(selectedRow, 0).toString();
+            JTextField nameField = new JTextField(Table.getValueAt(selectedRow, 1).toString());
+            JTextField ageField = new JTextField(Table.getValueAt(selectedRow, 2).toString());
+            JTextField fatherField = new JTextField(Table.getValueAt(selectedRow, 3).toString());
+            JTextField genderField = new JTextField(Table.getValueAt(selectedRow, 4).toString());
+            JTextField mobileField = new JTextField(Table.getValueAt(selectedRow, 5).toString());
+            JTextField diseaseField = new JTextField(Table.getValueAt(selectedRow, 6).toString());
+
+            Object[] fields = 
+          {
+                "Name:", nameField,
+                "Age:", ageField,
+                "Father's Name:", fatherField,
+                "Gender:", genderField,
+                "Mobile:", mobileField,
+                "Disease:", diseaseField
+            };
+
+            int option = JOptionPane.showConfirmDialog(null, fields, "Update Patient ID: " + id, JOptionPane.OK_CANCEL_OPTION);
+            if (option == JOptionPane.OK_OPTION) 
+            {
+                try 
+                {
+                    Connection con = DBConnection.getConnection();
+                    String sql = "UPDATE patients SET name=?, age=?, fathers_name=?, gender=?, mobile=?, disease=? WHERE id=?";
+                    PreparedStatement pst = con.prepareStatement(sql);
+                    pst.setString(1, nameField.getText());
+                    pst.setInt(2, Integer.parseInt(ageField.getText()));
+                    pst.setString(3, fatherField.getText());
+                    pst.setString(4, genderField.getText());
+                    pst.setString(5, mobileField.getText());
+                    pst.setString(6, diseaseField.getText());
+                    pst.setInt(7, Integer.parseInt(id));
+                    pst.executeUpdate();
+                    con.close();
+
+                    JOptionPane.showMessageDialog(null, " Patient updated!");
+                    loadPatientData(); 
+                } 
+                catch (Exception ex) 
+                {
+                    JOptionPane.showMessageDialog(null, " Error updating patient: " + ex.getMessage());
+                }
+            }
+        }        
+        
+        private void deletePatient() 
+        {
+            int selectedRow = Table.getSelectedRow();
+            if (selectedRow == -1) 
+            {
+                JOptionPane.showMessageDialog(null, " Please select a patient to delete");
+                return;
+            }
+            int id = Integer.parseInt(Table.getValueAt(selectedRow, 0).toString());
+            int confirm = JOptionPane.showConfirmDialog(null, "Delete patient ID " + id + "?", "Confirm", JOptionPane.YES_NO_OPTION);
+            if (confirm == JOptionPane.YES_OPTION) 
+            {
+                try 
+                {
+                    Connection con = DBConnection.getConnection();
+                    String sql = "DELETE FROM patients WHERE id = ?";
+                    PreparedStatement pst = con.prepareStatement(sql);
+                    pst.setInt(1, id);
+                    int rows = pst.executeUpdate();
+                    con.close();
+                    if (rows > 0) 
+                    {
+                        DefaultTableModel model = (DefaultTableModel) Table.getModel();
+                        model.removeRow(selectedRow);
+
+                        JOptionPane.showMessageDialog(null, "? Patient deleted!");
+                    } 
+                    else 
+                    {
+                        JOptionPane.showMessageDialog(null, "? Patient not found in DB");
+                    }
+                } 
+                catch (Exception ex) 
+                {
+                    JOptionPane.showMessageDialog(null, "? Error deleting patient: " + ex.getMessage());
+                }
+            }
+        }
+    
+                // ------------------ DOCTOR SCREEN ------------------
+
+   	public void showDoctorDetailsScreen()
+   	{
+    f2 = new JFrame("Doctor Details");
+    f2.setLayout(null);
+    f2.setExtendedState(JFrame.MAXIMIZED_BOTH);
+
+    JLabel l2 = new JLabel("Doctor Details");
+    l2.setBounds(500, 30, 500, 60);
+    l2.setFont(new Font("Times New Roman", Font.BOLD, 50));
+    l2.setForeground(Color.BLUE);
+    f2.add(l2);
+   	
+           String []columns= {"Name","FathersName","Age","Gender","Mobile","Address","Qualification"};
+           String [][]data= { 
+               {"Dr.Suresh","Raman","35","Male","9876500721","Chennai","MBBS"},
+               {"Dr.Arjun","Kumar","38","Male","9876542871","Madurai","MBBS"},
+               {"Dr.Renuga","Mani","40","Female","9876520028","Coimbatore","MBBS"},
+               {"Dr.Rekha","Sekar","45","Female","9865432100","Trichy","MBBS"},
+               {"Dr.Bala","Ravi","48","Male","9876538920","Salem","MBBS"},
+           };
+
+           model = new DefaultTableModel(data, columns);
+           JTable table1 = new JTable(model);
+           table1.setFont(new Font("Times New Roman", Font.PLAIN, 18));
+           table1.setRowHeight(30);
+
+           loadDoctorsFromDB();
+           
+           JScrollPane scroll = new JScrollPane(table1);
+           scroll.setBounds(100, 120, 1200, 250);
+           f2.add(scroll);
+
+           // ---------------- BUTTON PANEL ----------------
+           JPanel buttonPanel = new JPanel();
+           buttonPanel.setBounds(100, 400, 1200, 60);
+           buttonPanel.setLayout(new FlowLayout(FlowLayout.CENTER, 30, 10));
+
+           
+           JButton addBtn = new JButton("Add Doctor");
+           addBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+           addBtn.setBackground(Color.GREEN);
+           addBtn.addActionListener(e -> addDoctor());
+           buttonPanel.add(addBtn);
+
+       
+           JButton updateBtn = new JButton("Update Doctor");
+           updateBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+           updateBtn.setBackground(Color.YELLOW);
+           updateBtn.addActionListener(e -> updateDoctor(table1));
+           buttonPanel.add(updateBtn);
+           
+           JButton deleteBtn = new JButton("Delete Doctor");
+           deleteBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+           deleteBtn.setBackground(Color.RED);
+           deleteBtn.setForeground(Color.WHITE);
+           deleteBtn.addActionListener(e -> deleteDoctor(table1));
+           buttonPanel.add(deleteBtn);
+
+           JButton backBtn = new JButton("Back");
+           backBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+           backBtn.setBackground(Color.ORANGE);
+           backBtn.addActionListener(e -> 
+           {
+               f2.dispose();
+               showPatientDetailsScreen();
+           });
+           buttonPanel.add(backBtn);
+
+           JButton nextBtn = new JButton("Staff Details");
+           nextBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+           nextBtn.setBackground(Color.CYAN);
+           nextBtn.addActionListener(e -> 
+           {
+               f2.dispose();
+               ShowStaffDetailsScreen();
+           });
+           buttonPanel.add(nextBtn);
+
+           f2.add(buttonPanel);
+           f2.setVisible(true);
+       }
+
+      
+       private void loadDoctorsFromDB() 
+       {
+           try (Connection con = DBConnection.getConnection())
+           {
+               String sql = "SELECT * FROM doctors";
+               PreparedStatement pst = con.prepareStatement(sql);
+               ResultSet rs = pst.executeQuery();
+
+               model.setRowCount(0);
+
+               while (rs.next()) 
+               {
+                   model.addRow(new Object[]
+               {                   
+                       rs.getString("name"),
+                       rs.getString("fathers_name"),
+                       rs.getInt("age"),
+                       rs.getString("gender"),
+                       rs.getString("mobile"),
+                       rs.getString("address"),
+                       rs.getString("qualification")
+                   });
+               }
+           } 
+           catch (Exception e) 
+           {
+               e.printStackTrace();
+           }
+       }
+
+      
+       private void addDoctor() 
+       {
+           JTextField nameField = new JTextField();
+           JTextField fatherField = new JTextField();
+           JTextField ageField = new JTextField();
+           JTextField genderField = new JTextField();
+           JTextField mobileField = new JTextField();
+           JTextField addressField = new JTextField();
+           JTextField qualificationField = new JTextField();
+
+           Object[] fields = 
+        	{
+               "Name:", nameField,
+               "Father's Name:", fatherField,
+               "Age:", ageField,
+               "Gender:", genderField,
+               "Mobile:", mobileField,
+               "Address:", addressField,
+               "Qualification:", qualificationField
+           };
+
+           int option = JOptionPane.showConfirmDialog(null, fields, "Add Doctor", JOptionPane.OK_CANCEL_OPTION);
+           if (option == JOptionPane.OK_OPTION) 
+           {
+               try (Connection con = DBConnection.getConnection()) 
+               {
+                   String sql = "INSERT INTO doctors (name, fathers_name, age, gender, mobile, address, qualification) VALUES (?,?,?,?,?,?,?)";
+                   PreparedStatement pst = con.prepareStatement(sql);
+                   pst.setString(1, nameField.getText());
+                   pst.setString(2, fatherField.getText());
+                   pst.setInt(3, Integer.parseInt(ageField.getText()));
+                   pst.setString(4, genderField.getText());
+                   pst.setString(5, mobileField.getText());
+                   pst.setString(6, addressField.getText());
+                   pst.setString(7, qualificationField.getText());
+                   pst.executeUpdate();
+
+                   JOptionPane.showMessageDialog(null, "Doctor added!");
+                   loadDoctorsFromDB(); 
+               } 
+               catch (Exception e) 
+               {
+                   e.printStackTrace();
+               }
+           }
+       }
+       
+       			
+       private void updateDoctor(JTable table1) 
+       {
+           int selectedRow = table1.getSelectedRow();
+           if (selectedRow == -1)
+           {
+               JOptionPane.showMessageDialog(null, "? Please select a Doctor to update");
+               return;
+           }
+           String name = table1.getValueAt(selectedRow, 0).toString();						    
+           String father = table1.getValueAt(selectedRow, 1).toString();
+           String age = table1.getValueAt(selectedRow, 2).toString();
+           String gender = table1.getValueAt(selectedRow, 3).toString();
+           String mobile = table1.getValueAt(selectedRow, 4).toString();
+           String address = table1.getValueAt(selectedRow, 5).toString();
+           String qualification = table1.getValueAt(selectedRow, 6).toString();
+
+           JTextField nameField = new JTextField(name);													                                                                                                                                     
+           JTextField fatherField = new JTextField(father);
+           JTextField ageField = new JTextField(age);
+           JTextField genderField = new JTextField(gender);
+           JTextField mobileField = new JTextField(mobile);
+           JTextField addressField = new JTextField(address);
+           JTextField qualificationField = new JTextField(qualification);
+
+           Object[] fields = 
+        	   {
+               "Name:", nameField,
+               "Father's Name:", fatherField,
+               "Age:", ageField,
+               "Gender:", genderField,
+               "Mobile:", mobileField,
+               "Address:", addressField,
+               "Qualification:", qualificationField
+           };
+
+           int option = JOptionPane.showConfirmDialog(null, fields, "Update Doctor", JOptionPane.OK_CANCEL_OPTION);
+           if (option == JOptionPane.OK_OPTION) 
+           {
+               try (Connection con = DBConnection.getConnection()) 
+               {
+                   String sql = "UPDATE doctors SET name=?, fathers_name=?, age=?, gender=?, mobile=?, address=?, qualification=? WHERE mobile=?";			      
+                   PreparedStatement pst = con.prepareStatement(sql);
+                   pst.setString(1, nameField.getText());
+                   pst.setString(2, fatherField.getText());
+                   pst.setInt(3, Integer.parseInt(ageField.getText()));
+                   pst.setString(4, genderField.getText());
+                   pst.setString(5, mobileField.getText());
+                   pst.setString(6, addressField.getText());
+                   pst.setString(7, qualificationField.getText());
+                   pst.setString(8, mobile); 																							
+                   int rows = pst.executeUpdate();
+                   if (rows > 0) 
+                   {
+                       JOptionPane.showMessageDialog(null, "? Doctor details updated successfully!");
+                       loadDoctorsFromDB(); 
+                   } 
+                   else 
+                   {
+                       JOptionPane.showMessageDialog(null, "? Doctor not found in database!");
+                   }
+               }
+               catch (Exception ex)
+               {
+                   JOptionPane.showMessageDialog(null, "? Error updating Doctor: " + ex.getMessage());
+                   ex.printStackTrace();
+               }
+           }
+       }
+       
+                 			
+       private void deleteDoctor(JTable table1) 
+       {
+    	    int selectedRow = table1.getSelectedRow();
+    	    if (selectedRow == -1) 
+    	    {
+    	        JOptionPane.showMessageDialog(null, " Please select a Doctor to delete");
+    	        return;
+    	    }  
+    	    String name = table1.getValueAt(selectedRow, 0).toString();				 
+    	    String fathersName = table1.getValueAt(selectedRow, 1).toString();
+    	    String mobile = table1.getValueAt(selectedRow, 4).toString(); 			
+
+    	    int confirm = JOptionPane.showConfirmDialog(null, 
+    	        "Delete Doctor " + name + "?", "Confirm", JOptionPane.YES_NO_OPTION);
+    	    if (confirm == JOptionPane.YES_OPTION) 
+    	    {
+    	        try (Connection con = DBConnection.getConnection())
+    	        {
+    	            String sql = "DELETE FROM doctors WHERE name=? AND fathers_name=? AND mobile=?";
+    	            PreparedStatement pst = con.prepareStatement(sql);
+    	            pst.setString(1, name);
+    	            pst.setString(2, fathersName);
+    	            pst.setString(3, mobile);
+    	            int rows = pst.executeUpdate();
+    	            if (rows > 0) 
+    	            {
+    	                JOptionPane.showMessageDialog(null, " Doctor deleted!");
+    	                loadDoctorsFromDB(); 
+    	            } 
+    	            else 
+    	            {
+    	                JOptionPane.showMessageDialog(null, " Doctor not found in DB");
+    	            }
+    	        } 
+    	        catch (Exception ex) 
+    	        {
+    	            JOptionPane.showMessageDialog(null, " Error deleting Doctor: " + ex.getMessage());
+    	            ex.printStackTrace();
+    	        }
+    	    }
+    	}
+         
+    // ------------------ STAFF SCREEN ------------------
+       public void ShowStaffDetailsScreen()
+       {
+    	    f3 = new JFrame("Staff Details");
+    	    f3.setLayout(null);
+    	    f3.setExtendedState(JFrame.MAXIMIZED_BOTH);
+
+    	    JLabel l3 = new JLabel("Staff Details");
+    	    l3.setBounds(500, 30, 500, 60);
+    	    l3.setFont(new Font("Times New Roman", Font.BOLD, 50));
+    	    l3.setForeground(Color.DARK_GRAY);
+    	    f3.add(l3);
+
+    	   
+    	    String[] Columns = {"Id", "Name", "FathersName", "Age", "Gender", "Address", "Mobile"};
+    	    String[][] Data = {
+    	        {"101", "Rani", "Sundar", "28", "Female", "Chennai", "9876542301"},
+    	        {"102", "Vimal", "Raj", "35", "Male", "Madurai", "9765420085"},
+    	        {"103", "Anu", "Ravi", "32", "Female", "Trichy", "8765410580"},
+    	        {"104", "Kiran", "Kumar", "29", "Male", "Salem", "8522448901"},
+    	        {"105", "Divya", "Mani", "25", "Female", "Coimbatore", "9080524328"},
+    	    };
+
+    	    DefaultTableModel model = new DefaultTableModel(Data, Columns);
+    	    JTable table2 = new JTable(model);
+    	    table2.setFont(new Font("Times New Roman", Font.PLAIN, 18));
+    	    table2.setRowHeight(30);
+
+    	    JScrollPane scroll = new JScrollPane(table2);
+    	    scroll.setBounds(100, 120, 1200, 250);
+    	    f3.add(scroll);
+
+    	    // ---------------- BUTTON PANEL ----------------
+    	    JPanel buttonPanel = new JPanel();
+    	    buttonPanel.setBounds(100, 400, 1200, 60);
+    	    buttonPanel.setLayout(new FlowLayout(FlowLayout.CENTER, 30, 10));
+
+    	    
+    	    JButton addBtn = new JButton("Add Staff");
+    	    addBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+    	    addBtn.setBackground(Color.GREEN);
+    	    addBtn.addActionListener(evt -> 
+    	    {
+    	        JTextField idField = new JTextField();
+    	        JTextField nameField = new JTextField();
+    	        JTextField fatherField = new JTextField();
+    	        JTextField ageField = new JTextField();
+    	        JTextField genderField = new JTextField();
+    	        JTextField addressField = new JTextField();
+    	        JTextField mobileField = new JTextField();
+
+    	        Object[] fields = 
+    	       {
+    	            "ID:", idField,
+    	            "Name:", nameField,
+    	            "Father's Name:", fatherField,
+    	            "Age:", ageField,
+    	            "Gender:", genderField,
+    	            "Address:", addressField,
+    	            "Mobile:", mobileField
+    	        };
+
+    	        int option = JOptionPane.showConfirmDialog(null, fields, "Add Staff", JOptionPane.OK_CANCEL_OPTION);
+    	        if (option == JOptionPane.OK_OPTION) 
+    	        {
+    	            model.addRow(new Object[]				 
+    	        {
+    	                idField.getText(),
+    	                nameField.getText(),
+    	                fatherField.getText(),
+    	                ageField.getText(),
+    	                genderField.getText(),
+    	                addressField.getText(),
+    	                mobileField.getText()
+    	            });
+    	            
+    	            try (Connection con = DBConnection.getConnection())				  
+    	            {
+    	                String sql = "INSERT INTO staff (id, name, fathers_name, age, gender, address, mobile) VALUES (?,?,?,?,?,?,?)";
+    	                PreparedStatement pst = con.prepareStatement(sql);
+    	                pst.setInt(1, Integer.parseInt(idField.getText()));
+    	                pst.setString(2, nameField.getText());
+    	                pst.setString(3, fatherField.getText());
+    	                pst.setInt(4, Integer.parseInt(ageField.getText()));
+    	                pst.setString(5, genderField.getText());
+    	                pst.setString(6, addressField.getText());
+    	                pst.setString(7, mobileField.getText());
+    	                pst.executeUpdate();
+    	            } 
+    	            catch (Exception ex) 
+    	            {
+    	                ex.printStackTrace();
+    	                JOptionPane.showMessageDialog(null, "? Error adding staff to DB: " + ex.getMessage());
+    	            }
+    	        }
+    	    });
+    	    buttonPanel.add(addBtn);
+
+    	 
+    	    JButton updateBtn = new JButton("Update Staff");
+    	    updateBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+    	    updateBtn.setBackground(Color.YELLOW);
+    	    updateBtn.addActionListener(evt -> updateStaff(table2, model));
+    	    buttonPanel.add(updateBtn);
+    	    
+    	    
+    	    JButton deleteBtn = new JButton("Delete Staff");
+    	    deleteBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+    	    deleteBtn.setBackground(Color.RED);
+    	    deleteBtn.setForeground(Color.WHITE);
+    	    deleteBtn.addActionListener(evt -> 
+    	    {
+    	        int selectedRow = table2.getSelectedRow();
+    	        if (selectedRow == -1) 
+    	        {
+    	            JOptionPane.showMessageDialog(null, "? Please select a staff to delete");
+    	            return;
+    	        }
+
+    	        int confirm = JOptionPane.showConfirmDialog(null, "Delete selected staff?", "Confirm", JOptionPane.YES_NO_OPTION);
+    	        if (confirm == JOptionPane.YES_OPTION) 
+    	        {
+    	            int id = Integer.parseInt(table2.getValueAt(selectedRow, 0).toString());			
+    	            model.removeRow(selectedRow);
+    	            
+    	            try (Connection con = DBConnection.getConnection()) 					
+    	            {
+    	                String sql = "DELETE FROM staff WHERE id = ?";
+    	                PreparedStatement pst = con.prepareStatement(sql);
+    	                pst.setInt(1, id);
+    	                pst.executeUpdate();
+    	            } 
+    	            catch (Exception ex)
+    	            {
+    	                ex.printStackTrace();
+    	                JOptionPane.showMessageDialog(null, "? Error deleting staff from DB: " + ex.getMessage());
+    	            }
+    	        }
+    	    });
+    	    buttonPanel.add(deleteBtn);
+
+    	    
+    	    JButton backBtn = new JButton("Back");
+    	    backBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+    	    backBtn.setBackground(Color.ORANGE);
+    	    backBtn.addActionListener(evt -> 
+    	    {
+    	        f3.dispose();
+    	        showDoctorDetailsScreen();
+    	    });
+    	    buttonPanel.add(backBtn);
+
+    	    
+    	    JButton nextBtn = new JButton("Admit Room");
+    	    nextBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+    	    nextBtn.setBackground(Color.CYAN);
+    	    nextBtn.addActionListener(evt -> 
+    	    {
+    	        f3.dispose();
+    	        ShowPatientAdmitRoomDetailsScreen();
+    	    });
+    	    buttonPanel.add(nextBtn);
+
+    	    f3.add(buttonPanel);
+    	    f3.setVisible(true);
+    	}
+
+  
+       private void updateStaff(JTable table2, DefaultTableModel model) 
+       {
+           int selectedRow = table2.getSelectedRow();
+           if (selectedRow == -1) 
+           {
+               JOptionPane.showMessageDialog(null, "? Please select a staff to update");
+               return;
+           }
+
+           
+           String id = table2.getValueAt(selectedRow, 0).toString();
+           String name = table2.getValueAt(selectedRow, 1).toString();
+           String father = table2.getValueAt(selectedRow, 2).toString();
+           String age = table2.getValueAt(selectedRow, 3).toString();
+           String gender = table2.getValueAt(selectedRow, 4).toString();
+           String address = table2.getValueAt(selectedRow, 5).toString();
+           String mobile = table2.getValueAt(selectedRow, 6).toString();
+
+           
+           JTextField nameField = new JTextField(name);
+           JTextField fatherField = new JTextField(father);
+           JTextField ageField = new JTextField(age);
+           JTextField genderField = new JTextField(gender);
+           JTextField addressField = new JTextField(address);
+           JTextField mobileField = new JTextField(mobile);
+
+           Object[] fields = 
+        	   {
+               "Name:", nameField,
+               "Father's Name:", fatherField,
+               "Age:", ageField,
+               "Gender:", genderField,
+               "Address:", addressField,
+               "Mobile:", mobileField
+           };
+
+           int option = JOptionPane.showConfirmDialog(null, fields, "Update Staff", JOptionPane.OK_CANCEL_OPTION);
+           if (option == JOptionPane.OK_OPTION) 
+           {
+               try (Connection con = DBConnection.getConnection()) 
+               {
+                   String sql = "UPDATE staff SET name=?, fathers_name=?, age=?, gender=?, address=?, mobile=? WHERE id=?";
+                   PreparedStatement pst = con.prepareStatement(sql);
+                   pst.setString(1, nameField.getText());
+                   pst.setString(2, fatherField.getText());
+                   pst.setInt(3, Integer.parseInt(ageField.getText()));
+                   pst.setString(4, genderField.getText());
+                   pst.setString(5, addressField.getText());
+                   pst.setString(6, mobileField.getText());
+                   pst.setInt(7, Integer.parseInt(id));
+
+                   int rows = pst.executeUpdate();
+                   if (rows > 0)
+                   {
+                       model.setValueAt(nameField.getText(), selectedRow, 1);
+                       model.setValueAt(fatherField.getText(), selectedRow, 2);
+                       model.setValueAt(ageField.getText(), selectedRow, 3);
+                       model.setValueAt(genderField.getText(), selectedRow, 4);
+                       model.setValueAt(addressField.getText(), selectedRow, 5);
+                       model.setValueAt(mobileField.getText(), selectedRow, 6);
+
+                       JOptionPane.showMessageDialog(null, " Staff details updated successfully!");
+                   } 
+                   else 
+                   {
+                       JOptionPane.showMessageDialog(null, " Update failed. Staff not found!");
+                   }
+               } 
+               catch (Exception ex) 
+               {
+                   ex.printStackTrace();
+                   JOptionPane.showMessageDialog(null, " Error updating staff: " + ex.getMessage());
+               }
+           }
+       }
+                    
+	// ----------------- MYSQL CONNECTION -----------------
+       private void connectDB1() 
+       {
+           try 
+           {
+               Class.forName("com.mysql.cj.jdbc.Driver");
+               Connection con = DriverManager.getConnection("jdbc:mysql://localhost:3306/hospitaldb", "root", "1234");
+           }
+           catch (Exception e) 
+           {
+               JOptionPane.showMessageDialog(null, "Database Connection Failed: " + e.getMessage());
+           }
+       }
+
+       // ----------------- LOAD DATA FROM MYSQL -----------------
+       private void loadTableData() 
+       {
+           try 
+           {
+               model.setRowCount(0); 																			
+               Connection con = null;
+			PreparedStatement pst = con.prepareStatement("SELECT * FROM patient_admit_room");
+               ResultSet rs = pst.executeQuery();
+               while (rs.next()) 
+               {
+                   model.addRow(new Object[]
+               {
+                           rs.getString("patient_id"),
+                           rs.getString("name"),
+                           rs.getInt("room_no"),
+                           rs.getDouble("room_charge"),
+                           rs.getDate("admit_date")
+                   });
+               }
+           } 
+           catch (Exception e) 
+           {
+               JOptionPane.showMessageDialog(null, "Error loading data: " + e.getMessage());
+           }
+       }
+       
+// ------------------ PATIENT ADMIT ROOM SCREEN ------------------
+
+    public void ShowPatientAdmitRoomDetailsScreen()
+    {
+    	f4 = new JFrame("Patient Admit Room Details");
+	    f4.setLayout(null);
+	    f4.setExtendedState(JFrame.MAXIMIZED_BOTH);
+
+	    JLabel l4 = new JLabel("Patient Admit Room Details");
+	    l4.setBounds(400, 30, 700, 60);
+	    l4.setFont(new Font("Times New Roman", Font.BOLD, 50));
+	    l4.setForeground(Color.MAGENTA);
+	    f4.add(l4);
+
+	    String[] Columns = {"Patient Id", "Name", "Room No", "Room Charge", "Admit Date"};
+	    String[][] Data = {
+	    		{"poo1", "Rani", "101", "1000", "12-01-2025"},
+	    		{"poo2", "Vimal", "102", "1500", "25-02-2025"},
+	    		{"poo3", "Anu", "103", "1600", "20-03-2025"},
+	    		{"poo4", "Kiran", "104", "1250", "15-04-2025"},
+	    		{"poo5", "Divya", "105", "1375", "10-05-2025"},
+	    	};
+	    
+    DefaultTableModel model = new DefaultTableModel(Data, Columns);
+    JTable table5 = new JTable(model);
+    table5.setFont(new Font("Times New Roman", Font.PLAIN, 18));
+    table5.setRowHeight(30);
+    
+     JScrollPane scroll = new JScrollPane(table5);
+     scroll.setBounds(100, 120, 1200, 250);
+     f4.add(scroll);
+
+    // ---------------- BUTTON PANEL ----------------
+    JPanel buttonPanel = new JPanel();
+    buttonPanel.setBounds(100, 400, 1200, 60);
+    buttonPanel.setLayout(new FlowLayout(FlowLayout.CENTER, 30, 10));
+
+   
+    JButton addBtn = new JButton("Add Admit Room");
+    addBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+    addBtn.setBackground(Color.GREEN);
+    addBtn.addActionListener(e ->  addRowToTable(model));
+    buttonPanel.add(addBtn);
+    
+  
+    JButton updateBtn = new JButton("Update Admit Room");
+    updateBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+    updateBtn.setBackground(Color.BLUE);
+    updateBtn.setForeground(Color.WHITE);
+    updateBtn.addActionListener(e -> updateRowInTable(table5, model));
+    buttonPanel.add(updateBtn);
+
+    JButton deleteBtn = new JButton("Delete Admit Room");
+    deleteBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+    deleteBtn.setBackground(Color.RED);
+    deleteBtn.setForeground(Color.WHITE);
+    deleteBtn.addActionListener(e -> deleteRowFromTable(table5, model));
+    buttonPanel.add(deleteBtn);
+    
+   
+    JButton backBtn = new JButton("Back");
+    backBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+    backBtn.setBackground(Color.ORANGE);
+    backBtn.addActionListener(e -> 
+    {
+        f4.dispose();
+        ShowStaffDetailsScreen();
+    });
+    buttonPanel.add(backBtn);
+
+   
+    JButton nextBtn = new JButton("Discharge");
+    nextBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+    nextBtn.setBackground(Color.CYAN);
+    nextBtn.addActionListener(e ->
+    {
+        f4.dispose();
+        ShowPatientDischargeDetailsScreen();
+    });
+    buttonPanel.add(nextBtn);
+
+    f4.add(buttonPanel);
+    f4.setVisible(true);
+}
+
+
+    private void addRowToTable(DefaultTableModel model) 
+    {
+    	 JTextField idField = new JTextField();
+		 JTextField nameField = new JTextField();
+		 JTextField roomNoField = new JTextField();
+		 JTextField chargeField = new JTextField();
+		 JTextField admitDateField = new JTextField();
+		
+		 Object[] fields =
+		{
+		   "Patient Id:", idField,
+           "Name:", nameField,
+           "Room No:", roomNoField,
+           "Room Charge:", chargeField,
+           "Admit Date:", admitDateField
+		};
+
+		 int option = JOptionPane.showConfirmDialog(null, fields, "Add Row", JOptionPane.OK_CANCEL_OPTION);
+		 if (option == JOptionPane.OK_OPTION)
+		 {
+			 model.addRow(new Object[]
+		{
+			idField.getText(),
+            nameField.getText(),
+            roomNoField.getText(),
+            chargeField.getText(),
+            admitDateField.getText()
+     });
+     try (Connection con = DBConnection.getConnection()) 
+     {
+         String sql = "INSERT INTO patientadmitroom (patient_id, name, room_no, room_charge, admit_date) VALUES (?, ?, ?, ?, ?)";
+         PreparedStatement pst = con.prepareStatement(sql);
+         pst.setString(1, idField.getText());
+         pst.setString(2, nameField.getText());
+         pst.setString(3, roomNoField.getText());
+         pst.setString(4, chargeField.getText());
+         pst.setString(5, admitDateField.getText());
+         pst.executeUpdate();
+         JOptionPane.showMessageDialog(null, " Row added to GUI and MySQL successfully!");
+     }
+     catch (Exception e) 
+     {
+         JOptionPane.showMessageDialog(null, " Error adding to MySQL: " + e.getMessage());
+     }
+ }
+}
+    				
+    private void deleteRowFromTable(JTable table5, DefaultTableModel model) 
+    {
+    int selectedRow = table5.getSelectedRow();
+    if (selectedRow == -1) 
+    {
+     JOptionPane.showMessageDialog(null, "? Please select a row to delete");
+     return;
+    }
+ 
+    String patientId = model.getValueAt(selectedRow, 0).toString(); 
+    model.removeRow(selectedRow);
+
+    try (Connection con = DBConnection.getConnection())
+    {
+     String sql = "DELETE FROM patientadmitroom WHERE patient_id=?";
+     PreparedStatement pst = con.prepareStatement(sql);
+     pst.setString(1, patientId);
+     pst.executeUpdate();
+     JOptionPane.showMessageDialog(null, " Row deleted from GUI and MySQL successfully!");
+    } 
+    catch (Exception e) 
+    {
+     JOptionPane.showMessageDialog(null, " Error deleting from MySQL: " + e.getMessage());
+    }
+    }
+ 
+    	 
+    	private void updateRowInTable(JTable table5, DefaultTableModel model)
+    	{
+        int selectedRow = table5.getSelectedRow();
+        if (selectedRow == -1) 
+        {
+            JOptionPane.showMessageDialog(null, " Please select a row to update");
+            return;
+        }
+
+        String oldPatientId = model.getValueAt(selectedRow, 0).toString();
+        JTextField idField = new JTextField(model.getValueAt(selectedRow, 0).toString());
+        JTextField nameField = new JTextField(model.getValueAt(selectedRow, 1).toString());
+        JTextField roomNoField = new JTextField(model.getValueAt(selectedRow, 2).toString());
+        JTextField chargeField = new JTextField(model.getValueAt(selectedRow, 3).toString());
+        JTextField admitDateField = new JTextField(model.getValueAt(selectedRow, 4).toString());
+
+        Object[] fields = 
+        {
+            "Patient Id:", idField,
+            "Name:", nameField,
+            "Room No:", roomNoField,
+            "Room Charge:", chargeField,
+            "Admit Date:", admitDateField
+        };
+
+        int option = JOptionPane.showConfirmDialog(null, fields, "Update Row", JOptionPane.OK_CANCEL_OPTION);
+        if (option == JOptionPane.OK_OPTION)
+        {
+            model.setValueAt(idField.getText(), selectedRow, 0);						    
+            model.setValueAt(nameField.getText(), selectedRow, 1);
+            model.setValueAt(roomNoField.getText(), selectedRow, 2);
+            model.setValueAt(chargeField.getText(), selectedRow, 3);
+            model.setValueAt(admitDateField.getText(), selectedRow, 4);
+            
+            try (Connection con = DBConnection.getConnection())									   
+            {
+                String sql = "UPDATE patientadmitroom SET patient_id=?, name=?, room_no=?, room_charge=?, admit_date=? WHERE patient_id=?";
+                PreparedStatement pst = con.prepareStatement(sql);
+                pst.setString(1, idField.getText());
+                pst.setString(2, nameField.getText());
+                pst.setString(3, roomNoField.getText());
+                pst.setString(4, chargeField.getText());
+                pst.setString(5, admitDateField.getText());
+                pst.setString(6, oldPatientId);
+                pst.executeUpdate();
+
+                JOptionPane.showMessageDialog(null, " Row updated successfully!");
+            } 
+            catch (Exception e)
+            {
+                JOptionPane.showMessageDialog(null, " Error updating MySQL: " + e.getMessage());
+            }
+        }
+    }
+
+    // ------------------ PATIENT DISCHARGE SCREEN ------------------
+
+    
+    public Connection connectDB()
+    {
+    Connection con = null;
+    try 
+    {
+        Class.forName("com.mysql.cj.jdbc.Driver");
+        con = DriverManager.getConnection(
+            "jdbc:mysql://localhost:3306/hospital_db", "root", "1234"
+        );
+    } 
+    catch (Exception e) 
+    {
+        JOptionPane.showMessageDialog(null, "? DB Connection Failed: " + e.getMessage());
+    }
+    return con;
+    }
+
+    public void ShowPatientDischargeDetailsScreen() 
+    {
+    	f6 = new JFrame("Patient Discharge Details");
+	    f6.setLayout(null);
+	    f6.setExtendedState(JFrame.MAXIMIZED_BOTH);
+
+	    JLabel titlel6 = new JLabel("Patient Discharge Details");
+	    titlel6.setBounds(420, 30, 700, 60);
+	    titlel6.setFont(new Font("Times New Roman", Font.BOLD, 50));
+	    titlel6.setForeground(Color.RED);
+	    f6.add(titlel6);
+
+    String[] columns = {"Id", "Name", "Age", "Gender", "Mobile", "Discharge Amount", "Discharge Date"};
+    String[][] data = {
+        {"poo1", "Rani", "25", "Female", "9876453200", "4000", "15-01-2025"},
+        {"poo2", "Vimal", "28", "Male", "8765432960", "4500", "27-02-2025"},
+        {"poo3", "Anu", "30", "Female", "7654320185", "4800", "23-03-2025"},
+        {"poo4", "Kiran", "32", "Male", "9854328901", "5000", "18-04-2025"},
+        {"poo5", "Divya", "26", "Female", "8754302089", "5500", "13-05-2025"},
+    };
+
+    try (Connection con = connectDB()) 
+    {
+        PreparedStatement pst = con.prepareStatement("SELECT * FROM discharges");
+        ResultSet rs = pst.executeQuery();
+        while (rs.next()) 
+        {
+            model.addRow(new Object[]
+        {
+                rs.getString("id"),
+                rs.getString("name"),
+                rs.getString("age"),
+                rs.getString("gender"),
+                rs.getString("mobile"),
+                rs.getString("discharge_amount"),
+                rs.getString("discharge_date")
+            });
+        }
+    } 
+    catch (Exception e)
+    {
+        JOptionPane.showMessageDialog(null, " Error loading data: " + e.getMessage());
+    }
+    
+    DefaultTableModel model = new DefaultTableModel(data, columns);
+    JTable table6 = new JTable(model);
+    table6.setFont(new Font("Times New Roman", Font.PLAIN, 18));
+    table6.setRowHeight(30);
+
+    JScrollPane scroll = new JScrollPane(table6);
+    scroll.setBounds(100, 120, 1200, 250);
+    f6.add(scroll);
+
+    // ---------------- BUTTON PANEL ----------------
+    JPanel buttonPanel = new JPanel();
+    buttonPanel.setBounds(100, 400, 1200, 60);
+    buttonPanel.setLayout(new FlowLayout(FlowLayout.CENTER, 30, 10));
+
+ 
+    JButton addBtn = new JButton("Add Discharge");
+    addBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+    addBtn.setBackground(Color.GREEN);
+    addBtn.addActionListener(e -> addDischargeRow(model));
+    buttonPanel.add(addBtn);
+
+   
+    JButton updateBtn = new JButton("Update Discharge");
+    updateBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+    updateBtn.setBackground(Color.BLUE);
+    updateBtn.setForeground(Color.WHITE);
+    updateBtn.addActionListener(e -> updateDischargeRow(table6, model));
+    buttonPanel.add(updateBtn);
+    
+    
+    JButton deleteBtn = new JButton("Delete Discharge");
+    deleteBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+    deleteBtn.setBackground(Color.RED);
+    deleteBtn.setForeground(Color.WHITE);
+    deleteBtn.addActionListener(e -> deleteDischargeRow(table6, model));
+    buttonPanel.add(deleteBtn);
+    
+    
+    JButton backBtn = new JButton("Back");
+    backBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+    backBtn.setBackground(Color.ORANGE);
+    backBtn.addActionListener(e -> 
+    {
+        f6.dispose();
+        ShowPatientAdmitRoomDetailsScreen();
+    });
+    buttonPanel.add(backBtn);
+
+    
+    JButton exitBtn = new JButton("Exit");
+    exitBtn.setFont(new Font("Times New Roman", Font.BOLD, 18));
+    exitBtn.setBackground(Color.DARK_GRAY);
+    exitBtn.setForeground(Color.WHITE);
+    exitBtn.addActionListener(e -> System.exit(0));
+    buttonPanel.add(exitBtn);
+
+    f6.add(buttonPanel);
+    f6.setVisible(true);
+}
+
+    	
+    private void addDischargeRow(DefaultTableModel model) 
+    {
+    	JTextField idField = new JTextField();
+    	JTextField nameField = new JTextField();
+    	JTextField ageField = new JTextField();
+    	JTextField genderField = new JTextField();
+    	JTextField mobileField = new JTextField();
+    	JTextField amountField = new JTextField();
+    	JTextField dateField = new JTextField();
+
+    	Object[] fields = 
+    	{
+    		"Patient ID:", idField,
+            "Name:", nameField,
+             "Age:", ageField,
+             "Gender:", genderField,
+              "Mobile:", mobileField,
+             "Discharge Amount:", amountField,
+             "Discharge Date:", dateField
+    	};
+
+    int option = JOptionPane.showConfirmDialog(null, fields, "Add Discharges Record", JOptionPane.OK_CANCEL_OPTION);
+    if (option == JOptionPane.OK_OPTION) 
+    {
+     try (Connection con = DBConnection.getConnection()) 								
+     {
+      String sql = "INSERT INTO discharges (id, name, age, gender, mobile, discharge_amount, discharge_date) VALUES (?, ?, ?, ?, ?, ?, ?)";
+         PreparedStatement pst = con.prepareStatement(sql);
+         pst.setString(1, idField.getText());
+         pst.setString(2, nameField.getText());
+         pst.setString(3, ageField.getText());
+         pst.setString(4, genderField.getText());
+         pst.setString(5, mobileField.getText());
+         pst.setString(6, amountField.getText());
+         pst.setString(7, dateField.getText());
+         pst.executeUpdate();
+         
+         model.addRow(new Object[]															 
+        {
+             idField.getText(),
+             nameField.getText(),
+             ageField.getText(),
+             genderField.getText(),
+             mobileField.getText(),
+             amountField.getText(),
+             dateField.getText()
+         });    
+         JOptionPane.showMessageDialog(null, " Record added successfully!");
+     } 
+     catch (Exception e)
+     {
+         JOptionPane.showMessageDialog(null, " Error adding record: " + e.getMessage());
+     }
+    }
+    }
+         
+    			
+    private void deleteDischargeRow(JTable table, DefaultTableModel model) 
+    {
+    int selectedRow = table.getSelectedRow();
+    if (selectedRow == -1) 
+    {
+     JOptionPane.showMessageDialog(null, " Please select a discharges record to delete");
+     return;
+    }
+    String id = model.getValueAt(selectedRow, 0).toString();
+    try (Connection con = connectDB())
+    {
+     PreparedStatement pst = con.prepareStatement("DELETE FROM discharges WHERE id=?");
+     pst.setString(1, id);
+     pst.executeUpdate();
+     model.removeRow(selectedRow);
+     JOptionPane.showMessageDialog(null, " Record deleted successfully!");
+    } 
+    catch (Exception e) 
+    {
+     JOptionPane.showMessageDialog(null, " Error deleting record: " + e.getMessage());
+    }
+    }
+	
+
+    			
+	private void updateDischargeRow(JTable table, DefaultTableModel model) 
+	{
+	 int selectedRow = table.getSelectedRow();
+	 if (selectedRow == -1) 
+	 {
+	     JOptionPane.showMessageDialog(null, "? Please select a record to update");
+	     return;
+	 }
+	 String oldId = model.getValueAt(selectedRow, 0).toString();
+	 JTextField idField = new JTextField(model.getValueAt(selectedRow, 0).toString());
+	 JTextField nameField = new JTextField(model.getValueAt(selectedRow, 1).toString());
+	 JTextField ageField = new JTextField(model.getValueAt(selectedRow, 2).toString());
+	 JTextField genderField = new JTextField(model.getValueAt(selectedRow, 3).toString());
+	 JTextField mobileField = new JTextField(model.getValueAt(selectedRow, 4).toString());
+	 JTextField amountField = new JTextField(model.getValueAt(selectedRow, 5).toString());
+	 JTextField dateField = new JTextField(model.getValueAt(selectedRow, 6).toString());
+	
+	 Object[] fields = 
+	 {
+     "Patient ID:", idField,
+     "Name:", nameField,
+     "Age:", ageField,
+     "Gender:", genderField,
+     "Mobile:", mobileField,
+     "Discharge Amount:", amountField,
+     "Discharge Date:", dateField
+	 };
+
+	 int option = JOptionPane.showConfirmDialog(null, fields, "Update Discharge Record", JOptionPane.OK_CANCEL_OPTION);
+	 if (option == JOptionPane.OK_OPTION)
+	 {
+     model.setValueAt(idField.getText(), selectedRow, 0);								
+     model.setValueAt(nameField.getText(), selectedRow, 1);
+     model.setValueAt(ageField.getText(), selectedRow, 2);
+     model.setValueAt(genderField.getText(), selectedRow, 3);
+     model.setValueAt(mobileField.getText(), selectedRow, 4);
+     model.setValueAt(amountField.getText(), selectedRow, 5);
+     model.setValueAt(dateField.getText(), selectedRow, 6);
+
+     try (Connection con = connectDB())														
+     {
+         String sql = "UPDATE discharges SET id=?, name=?, age=?, gender=?, mobile=?, discharge_amount=?, discharge_date=? WHERE id=?";
+         PreparedStatement pst = con.prepareStatement(sql);
+         pst.setString(1, idField.getText());
+         pst.setString(2, nameField.getText());
+         pst.setString(3, ageField.getText());
+         pst.setString(4, genderField.getText());
+         pst.setString(5, mobileField.getText());
+         pst.setString(6, amountField.getText());
+         pst.setString(7, dateField.getText());
+         pst.setString(8, oldId);
+         pst.executeUpdate();
+         JOptionPane.showMessageDialog(null, " Record updated successfully!");
+     } 
+     catch (Exception e) 
+     {
+         JOptionPane.showMessageDialog(null, " Error updating record: " + e.getMessage());
+     }
+	 }
+	 }
+	 }
